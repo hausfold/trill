@@ -23,7 +23,8 @@ struct SocketProvider: NotificationProvider {
         /// doctor: put the findings on screen as banners, not just in the reply.
         var notify: Bool?
         /// inbox: show only `ask` events — the kind the ledge parks. This is
-        /// the deep link a hot corner (haus's wiring, not trill's) will call.
+        /// the deep link haus's bar pill opens on a right-click (haus's wiring,
+        /// not trill's).
         var asks: Bool?
         /// ask: the buttons to draw, in order. The *daemon* turns these into
         /// actions, so the index a caller is told about is the index it asked
@@ -162,9 +163,9 @@ struct SocketProvider: NotificationProvider {
                 let response: Response
                 switch Self.handle(line: line, decoder: decoder) {
                 case .ask(let ask):
-                    // The one verb that does not answer here. The caller stays
-                    // blocked on the wire; the reply is written when a pill is
-                    // pressed, the clock runs out, or the banner goes away.
+                    // The caller stays blocked on the wire; the reply is
+                    // written when a pill is pressed, the clock runs out, or
+                    // the banner goes away.
                     askBroker.register(
                         id: ask.event.id, peer: peer.id,
                         labels: ask.labels, timeout: ask.timeout
@@ -174,9 +175,9 @@ struct SocketProvider: NotificationProvider {
                             choice: answer.choice, label: answer.label,
                             outcome: answer.outcome.rawValue
                         )
-                        // A fresh encoder, like `resolve` below: this runs on
-                        // whatever thread ends the ask, and JSONEncoder isn't
-                        // Sendable.
+                        // A fresh encoder rather than the captured one: this
+                        // runs on whatever thread ends the ask, and JSONEncoder
+                        // isn't Sendable. Same in `resolve` and `history`.
                         reply((try? JSONEncoder.trill.encode(done)) ?? Data(#"{"ok":false}"#.utf8))
                     }
                     continuation.yield(ask.event)
@@ -211,30 +212,25 @@ struct SocketProvider: NotificationProvider {
                     }
                 case .inbox(let asksOnly):
                     // The caller *is* the summons: `trill inbox` is the user
-                    // (or their hot corner) asking for a window, so opening
+                    // (or a pill they clicked) asking for a window, so opening
                     // one doesn't break the never-steal-focus rule.
                     openInbox(asksOnly)
                     response = Response(ok: true, id: nil, error: nil)
                 case .resolve(let keys):
-                    // The one verb that answers out of band: the queue lives
-                    // on the main actor, so the count comes back later.
+                    // Answered out of band: the queue lives on the main
+                    // actor, so the count comes back later.
                     // `SocketServer` holds the connection until the peer
                     // closes it, so a deferred reply is exactly as safe as an
                     // inline one — and a `resolve` that replied before it
                     // resolved would be a lie a script could race.
                     resolve(keys) { cleared in
                         let answer = Response(ok: true, id: nil, error: nil, cleared: cleared)
-                        // A fresh encoder rather than the captured one: this
-                        // closure runs on whatever thread the main actor
-                        // hands it back to, and JSONEncoder isn't Sendable.
                         reply((try? JSONEncoder.trill.encode(answer)) ?? Data(#"{"ok":false}"#.utf8))
                     }
                     return
                 case .history(let query):
                     // Deferred like `resolve`, and for the same reason: the
-                    // database handle lives on the main actor. `SocketServer`
-                    // holds the connection until the peer closes it, so an
-                    // out-of-band reply is exactly as safe as an inline one.
+                    // database handle lives on the main actor.
                     history(query) { page in
                         let answer: Response
                         if let page {
@@ -253,9 +249,6 @@ struct SocketProvider: NotificationProvider {
                                     "history is off — set \"persistHistory\": true in ~/.config/trill/config.json"
                             )
                         }
-                        // A fresh encoder, like `resolve` and `ask` above:
-                        // this runs on whatever thread the main actor hands
-                        // it back to, and JSONEncoder isn't Sendable.
                         reply((try? JSONEncoder.trill.encode(answer)) ?? Data(#"{"ok":false}"#.utf8))
                     }
                     return
@@ -372,7 +365,7 @@ struct SocketProvider: NotificationProvider {
             } else if request.all == true {
                 scope = .everything
             } else {
-                scope = nil // the daemon's own listed apps
+                scope = nil
             }
             return .doctor(DoctorRequest(scope: scope, notify: request.notify == true))
         case "inbox":
