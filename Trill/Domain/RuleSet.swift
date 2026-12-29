@@ -4,7 +4,7 @@ import Foundation
 enum DeliveryDecision: Equatable, Sendable {
     /// Draw a banner now (and record to the inbox), on the display the rule
     /// named. `.primary` unless a rule said otherwise, which is where macOS
-    /// puts its own and where every banner went before routing existed.
+    /// puts its own.
     case banner(DisplayTarget)
     /// No banner; the event lands in the inbox only.
     case inboxOnly
@@ -78,10 +78,8 @@ struct RuleSet: Codable, Sendable, Equatable {
             case digest(String)
             case drop
 
-            // Encoded as {"delivery": "digest", "digest": "work"} alongside
-            // the rule's other keys — flat JSON a human writes by hand. The
-            // `Rule` extension below is what makes "alongside" true; without
-            // it these keys land one level down and the file won't parse.
+            // Encoded flat, beside the rule's other keys: see the `Rule`
+            // extension below, which is what makes that true.
         }
 
         var match: Match
@@ -120,18 +118,10 @@ struct RuleSet: Codable, Sendable, Equatable {
     /// What each kind of event does while macOS is in a Focus.
     ///
     /// Read, never written: trill does not turn a Focus on or off — that
-    /// dial belongs to the desktop (haus's "Hush") and to the user. See
-    /// `SystemFocus`.
-    ///
-    /// Written flat, as a kind → behavior map with one reserved key:
-    ///
-    ///     "focus": { "default": "inbox", "fault": "banner", "ask": "ledge" }
-    ///
-    /// …which is also the shipped default, so a file that never mentions
-    /// `focus` gets it. The three behaviors it names are the whole feature:
-    /// **chatter stops interrupting, faults still land, and questions park on
-    /// the ledge** rather than being swallowed — because somebody is blocked
-    /// on a question, and a Focus is not a reason to strand them.
+    /// dial belongs to the desktop (haus's `focus` room) and to the user. See
+    /// `SystemFocus`. The default is `standard`; the file format, and how a
+    /// partial map layers over it, is the `Codable` extension at the foot of
+    /// this file.
     struct FocusPolicy: Sendable, Equatable {
         /// What a Focus may do to an event that would otherwise banner. It
         /// can quieten one and it can move one sideways; it can never turn a
