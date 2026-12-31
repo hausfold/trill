@@ -430,10 +430,10 @@ struct BannerView: View {
         ))
     }
 
-    /// The face's own spoken label. The fold rows are separate accessibility
-    /// elements now (they are separate buttons), so this no longer has to
-    /// recite the list — it says how much is behind the face and leaves the
-    /// rows to speak for themselves.
+    /// The face's own spoken label. The fold rows are accessibility elements
+    /// of their own (they are separate buttons), so this does not recite the
+    /// list — it says how much is behind the face and leaves the rows to
+    /// speak for themselves.
     private var faceAccessibilityText: String {
         var head = "\(event.source): \(event.title)"
         if let progress { head += ", \(Self.percent(progress)) complete" }
@@ -442,9 +442,6 @@ struct BannerView: View {
         return "\(head), \(entry.coalescedCount) more in this thread"
     }
 
-    /// A banner that survived a busy stack for a while must admit its age.
-    /// Compact on purpose — this sits between the source slug and the fold
-    /// count, and "4 minutes ago" would eat the row.
     /// `0.42` as `42%`. Rounded down, and never to 100 before the job is
     /// actually done: a card reading 100% while the build is still running is
     /// the one number on it nobody would forgive.
@@ -454,6 +451,9 @@ struct BannerView: View {
         return "\(whole)%"
     }
 
+    /// A banner that survived a busy stack for a while must admit its age.
+    /// Compact on purpose — this sits between the source slug and the fold
+    /// count, and "4 minutes ago" would eat the row.
     static func age(of timestamp: Date, at now: Date) -> String {
         let seconds = now.timeIntervalSince(timestamp)
         switch seconds {
