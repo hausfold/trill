@@ -36,7 +36,7 @@
 # go missing, remove trill from Privacy & Security ▸ Full Disk Access and
 # re-add this app, or `sudo tccutil reset SystemPolicyAllFiles com.hausfold.trill`.
 #
-# The other half of the same bug: several stale `Trill.app` copies
+# And a third piece of the same bug: several stale `Trill.app` copies
 # (DerivedData, `build/`, old installs) all claim `com.hausfold.trill`, and
 # Apple's own "Quit & Reopen" button relaunches **by bundle id** — so it can
 # relaunch a copy the grant was never made against. This script unregisters
@@ -225,14 +225,12 @@ fi
 # shell already names, and only fall back to ~/.local/bin when there is none —
 # saying so, rather than reporting a link as an install.
 #
-# Nix-managed bins are excluded even when they are on PATH: a link written into
-# /etc/profiles/per-user/… or the store is gone at the next rebuild.
-#
 # The same rule, in Swift, is SystemIntegration.cliLinkDirectory — the app
 # repeats this at launch for the install sources that run no script at all (a
 # release ZIP dragged to /Applications, a future cask). The Nix path comes
-# through neither: `pkgs.trill` ships its own bin/trill (nix/package.nix) and
-# haus's room links the copy it places.
+# through neither: `pkgs.trill` ships its own bin/trill (nix/package.nix), and
+# haus ships a `trill` wrapper (its modules/core/trill.sh) that finds the
+# bundle at run time.
 
 CLI_TARGET="$INSTALL_PATH/Contents/MacOS/Trill"
 
